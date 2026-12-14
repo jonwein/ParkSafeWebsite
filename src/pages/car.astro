@@ -1,0 +1,24 @@
+---
+// A shared parked car: share.parksafeapp.com/car#v=1&ll=…&by=… (see src/lib/sharedCar.ts).
+// With ParkSafe 2.5 or later, iOS opens the app instead (the share host's
+// apple-app-site-association); everyone else lands here. The car is in the fragment, so this
+// one static page serves every link and the server never sees where anyone parked.
+import Base from '../layouts/Base.astro';
+import CarApp from '../components/car/CarApp';
+import '../styles/map.css';
+import '../styles/car.css';
+---
+
+<Base
+  title="A parked car on ParkSafe"
+  description="Where the car is parked and when it has to move, shared from the ParkSafe app."
+  canonical="https://share.parksafeapp.com/car"
+  noindex
+  bare
+>
+  <link slot="head" rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+  <CarApp client:only="preact" />
+  <noscript>
+    <p class="noscript">This page needs JavaScript to show the car. <a href="https://parksafeapp.com/">ParkSafe home</a></p>
+  </noscript>
+</Base>

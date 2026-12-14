@@ -11,10 +11,12 @@ interface Props {
   noindex?: boolean;
   /** schema.org JSON-LD for the page */
   structuredData?: object;
+  /** The page's address when it isn't on the main domain (shared cars) */
+  canonical?: string;
 }
 
 const { title, description, bare = false, noindex = false, structuredData } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = Astro.props.canonical ?? new URL(Astro.url.pathname, Astro.site);
 const shareImage = new URL('/og.jpg', Astro.site);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 

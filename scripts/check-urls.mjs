@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const base = (process.argv[2] ?? 'http://localhost:4321').replace(/\/$/, '');
 const appAds = readFileSync(new URL('../public/app-ads.txt', import.meta.url), 'utf8');
 
-const pages = ['/', '/privacy', '/privacy/', '/terms', '/terms/', '/support', '/support/', '/map/', '/asp/'];
+const pages = ['/', '/privacy', '/privacy/', '/terms', '/terms/', '/support', '/support/', '/map/', '/asp/', '/car/'];
 let failures = 0;
 
 function report(ok, label, detail) {
@@ -29,6 +29,17 @@ report(ads.status === 200 && adsBody === appAds, '/app-ads.txt', `${ads.status},
 const aasa = await fetch(`${base}/.well-known/apple-app-site-association`);
 const appIDs = aasa.status === 200 ? (await aasa.json().catch(() => ({})))?.applinks?.details?.[0]?.appIDs : undefined;
 report(Array.isArray(appIDs) && appIDs.length > 0, '/.well-known/apple-app-site-association', `${aasa.status}, appIDs: ${appIDs ?? 'none'}`);
+
+// The copy share.parksafeapp.com serves, for shared-car links (share.parksafeapp.com/car#...).
+// Read by its own path here: only the share host's requests are rewritten to it.
+const shareAasa = await fetch(`${base}/.well-known/apple-app-site-association-share`);
+const shareDetails = shareAasa.status === 200 ? (await shareAasa.json().catch(() => ({})))?.applinks?.details?.[0] : undefined;
+const carPaths = shareDetails?.components?.map((component) => component['/']);
+report(
+  Array.isArray(shareDetails?.appIDs) && Boolean(carPaths?.includes('/car')),
+  '/.well-known/apple-app-site-association-share',
+  `${shareAasa.status}, paths: ${carPaths ?? 'none'}`,
+);
 
 const robots = await fetch(`${base}/robots.txt`);
 const robotsBody = await robots.text();

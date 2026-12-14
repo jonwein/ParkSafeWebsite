@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9S7P8G455A.com.parksafeapp.parksafe"],
+        "components": [
+          { "/": "/car", "comment": "Shared cars: share.parksafeapp.com/car#v=1&ll=..." },
+          { "/": "/car/", "comment": "The same with a trailing slash" }
+        ]
+      }
+    ]
+  }
+}
