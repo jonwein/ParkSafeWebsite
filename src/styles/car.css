@@ -1,0 +1,190 @@
+/* The shared-car page (/car), on top of map.css. The car's pin is indigo, the color the app
+   gives a shared car, so it never looks like a sign pin. */
+
+:root {
+  --shared-car: #5856d6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shared-car: #6e6cf0;
+  }
+}
+
+.car-pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 7px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--shared-car);
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+/* The point under the pin, on the car's spot */
+.car-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 7px solid var(--shared-car);
+  border-bottom: 0;
+}
+
+/* The map's buttons sit below the floating toolbar on phones */
+.car-app .maplibregl-ctrl-top-right {
+  top: 64px;
+}
+
+.car-toolbar-title {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+/* The card */
+
+.car-card {
+  padding-top: 12px;
+}
+
+.car-eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.car-card h1 {
+  margin: 2px 0 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.car-green h1 { color: var(--good-text); }
+.car-orange h1 { color: #c46e00; }
+.car-red h1 { color: var(--red); }
+
+@media (prefers-color-scheme: dark) {
+  .car-orange h1 { color: var(--orange); }
+}
+
+.car-detail,
+.car-rule,
+.car-address {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+
+.car-detail {
+  font-weight: 600;
+}
+
+.car-address {
+  color: var(--text-muted);
+}
+
+.car-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.car-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.car-button.primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+.car-get-app {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.car-get-app p {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+
+.car-get-app img {
+  display: block;
+  height: 48px;
+  width: auto;
+}
+
+.car-get-app .car-update {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.car-card .fine-print {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* A link that isn't a car */
+
+.car-missing {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 64px var(--gutter);
+  text-align: center;
+}
+
+.car-missing img {
+  border-radius: 16px;
+}
+
+.car-missing h1 {
+  margin: 16px 0 8px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.car-missing p {
+  color: var(--text-muted);
+}
+
+@media (min-width: 768px) {
+  .car-app .maplibregl-ctrl-top-right {
+    top: 0;
+  }
+
+  .car-toolbar-title {
+    display: none;
+  }
+
+  .car-card h1 {
+    font-size: 1.5rem;
+  }
+}

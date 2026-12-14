@@ -3,15 +3,14 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre loads its worker from a file beside its own module, which bundling moves; Vite
 // builds the worker (with the code it shares with the main thread) as its own chunk instead
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadAspCalendar } from '../../lib/aspClient';
 import { APP_STORE_URL } from '../../lib/app';
 import type { Place } from '../../lib/geosearch';
 import type { AspCalendar } from '../../lib/restrictions/asp';
 import { nycDateKey } from '../../lib/restrictions/nycTime';
 import type { FeatureCollection, Point } from 'geojson';
-import type { Sign } from '../../lib/restrictions/sign';
-import { isInNyc, NYC_BOUNDS, tileKey, tilesFor, TileStore, type Bounds } from '../../lib/tiles';
+import { isInNyc } from '../../lib/tiles';
 import { AspBanner } from './AspBanner';
 import { FilterPanel } from './FilterPanel';
 import { activeFilterCount, readFilters, toSignFilters, writeFilters, type FilterState } from './filterState';
@@ -19,14 +18,12 @@ import { addPoleLayers, lightOrDarkStyle, PIN_COLORS, POLE_LAYERS, POLE_SOURCE, 
 import { PoleDetails } from './PoleDetails';
 import { buildPoles, polesToGeoJSON } from './poles';
 import { SearchBox } from './SearchBox';
+import { useSignTiles } from './useSignTiles';
 
 setWorkerUrl(mapWorkerUrl);
 
-/** Below this zoom there are too many tiles to load; the map asks to zoom in */
-const SIGN_MIN_ZOOM = 15;
 const MIDTOWN: [number, number] = [-73.9855, 40.758];
 
-type Area = 'signs' | 'zoomOut' | 'outside';
 type LocationNote = 'outside' | 'denied' | 'unavailable';
 
 const LOCATION_NOTES: Record<LocationNote, string> = {
@@ -44,23 +41,13 @@ async function locationPermission(): Promise<PermissionState> {
   }
 }
 
-function boundsOverlapNyc(b: Bounds): boolean {
-  return b.west <= NYC_BOUNDS.east && b.east >= NYC_BOUNDS.west && b.south <= NYC_BOUNDS.north && b.north >= NYC_BOUNDS.south;
-}
-
 export default function MapApp() {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap>();
-  const store = useRef(new TileStore());
-  const loadedTiles = useRef(new Map<string, Sign[]>());
+  const { refresh, visibleSigns, pending, failed, area } = useSignTiles(mapRef);
   const geojson = useRef<FeatureCollection>(polesToGeoJSON([]));
   const selectedRef = useRef<string>();
 
-  const [visibleTiles, setVisibleTiles] = useState<string[]>([]);
-  const [tilesVersion, setTilesVersion] = useState(0);
-  const [pending, setPending] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [area, setArea] = useState<Area>('signs');
   const [calendar, setCalendar] = useState<AspCalendar>(new Map());
   const [filters, setFilters] = useState<FilterState>(() => readFilters(location.search));
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -94,46 +81,6 @@ export default function MapApp() {
   useEffect(() => {
     history.replaceState(history.state, '', writeFilters(filters, location.search) + location.hash);
   }, [filters]);
-
-  const refresh = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const b = map.getBounds();
-    const bounds = { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
-
-    if (!boundsOverlapNyc(bounds)) {
-      setArea('outside');
-      setVisibleTiles([]);
-      return;
-    }
-    if (map.getZoom() < SIGN_MIN_ZOOM) {
-      setArea('zoomOut');
-      setVisibleTiles([]);
-      return;
-    }
-    setArea('signs');
-
-    const tiles = tilesFor(bounds);
-    setVisibleTiles(tiles.map(tileKey));
-    const missing = tiles.filter((tile) => !loadedTiles.current.has(tileKey(tile)));
-    if (!missing.length) return;
-
-    setFailed(false);
-    setPending((n) => n + missing.length);
-    for (const tile of missing) {
-      store.current
-        .load(tile)
-        .then(
-          (signs) => {
-            loadedTiles.current.set(tileKey(tile), signs);
-            if (loadedTiles.current.size > 150) loadedTiles.current.delete(loadedTiles.current.keys().next().value!);
-            setTilesVersion((v) => v + 1);
-          },
-          () => setFailed(true),
-        )
-        .finally(() => setPending((n) => n - 1));
-    }
-  }, []);
 
   // Map setup
   useEffect(() => {
@@ -242,14 +189,6 @@ export default function MapApp() {
       map.remove();
     };
   }, [refresh]);
-
-  const visibleSigns = useMemo(() => {
-    const byId = new Map<string, Sign>();
-    for (const key of visibleTiles) {
-      for (const sign of loadedTiles.current.get(key) ?? []) byId.set(sign.id, sign);
-    }
-    return byId;
-  }, [visibleTiles, tilesVersion]);
 
   const signFilters = useMemo(() => toSignFilters(filters), [filters]);
   const poles = useMemo(

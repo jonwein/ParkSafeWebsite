@@ -6,7 +6,7 @@ description: How ParkSafe handles your location, device data and advertising dat
 
 # ParkSafe Privacy Policy
 
-**Last Updated:** September 2026
+**Last Updated:** December 2026
 
 ## Overview
 
@@ -52,6 +52,14 @@ When a friend installs ParkSafe with your code and parks for the first time, you
 - **When:** Only if you open Invite Friends, use a friend's code, or open an invite link. If you never use invites, nothing is sent.
 - **Why:** To give you and your friends your ad-free months, and to make sure the new-user reward goes only to people installing ParkSafe for the first time.
 - **Storage:** In a database on Amazon Web Services. The friend whose code you used sees only a count of friends who joined, not who you are.
+
+### Sharing Your Parked Car
+
+You can share where your car is parked as a link (share.parksafeapp.com/car). The link is made on your phone and goes only where you send it; ParkSafe keeps no copy of it.
+
+- **What the link contains:** Where the car is parked, when it has to be moved by, the parking rule, and the car's address and sign as ParkSafe shows them.
+- **Kept off our servers:** All of this is in the part of the link after the "#", which browsers and apps never send to a web server. Opening the link does not tell our servers where the car is.
+- **Opening a shared car:** In the ParkSafe app, the shared car is saved on your device only, and removes itself 12 hours after its move-by time. To show that spot's parking signs, the app and the web page request sign data for that area the same way they do for your own location or the map (see Location Data and ParkSafe Website).
 
 ## Information We Do NOT Collect
 
@@ -134,6 +142,7 @@ This section covers the ParkSafe website (parksafeapp.com), including its parkin
 - **Your location:** The map asks for your location only when you tap the locate button. Your browser uses it to center the map; it is not sent to our servers.
 - **Parking sign data:** To show signs, your browser requests sign data for the area of the map you are viewing from our servers on Amazon Web Services. Like any web request, these include your IP address, which Amazon Web Services may process to deliver the site and protect it from abuse. We do not keep records that identify you.
 - **Address search:** Text you type into the search box is sent to NYC GeoSearch, an address search service run by the New York City Department of City Planning. Your recent searches are kept only in your browser's local storage on your device; clearing this site's data in your browser removes them.
+- **Shared cars:** The shared-car page (share.parksafeapp.com/car) reads the car from its link in your browser. The car's details are never sent to our servers; the page loads the surrounding blocks' sign data and map images like the map does. Add to Calendar makes the calendar file in your browser. Add to Google Calendar and Walking directions open Google or Apple with the car's spot, only when you tap them.
 - **Map images:** The base map comes from OpenFreeMap, which receives your IP address with each request for map images. See [OpenFreeMap's privacy policy](https://openfreemap.org/privacy/).
 
 ## Children's Privacy

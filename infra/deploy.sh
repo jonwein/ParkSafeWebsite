@@ -8,6 +8,9 @@ set -euo pipefail
 # First run: requests the TLS certificate and prints the DNS records to add in Cloudflare,
 # waits until ACM has validated them, then creates the stack. Later runs update the stack in
 # place. Publishing the site itself is infra/publish.sh.
+#
+# The certificate covers the domain, www and share (shared cars). ACM certificates can't gain
+# names, so one without share is replaced: this requests a new one and the stack switches to it.
 
 STACK_NAME="${STACK_NAME:-parksafe-web}"
 DOMAIN="${DOMAIN:-parksafeapp.com}"
@@ -17,17 +20,17 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 aws_() { aws --region "$REGION" "$@"; }
 
-# 1. Certificate for the domain and www, validated through DNS records in Cloudflare
+# 1. Certificate for the domain, www and share, validated through DNS records in Cloudflare
 CERT_ARN="$(aws_ acm list-certificates \
     --certificate-statuses ISSUED PENDING_VALIDATION \
-    --query "CertificateSummaryList[?DomainName=='$DOMAIN'].CertificateArn | [0]" \
+    --query "CertificateSummaryList[?DomainName=='$DOMAIN' && contains(SubjectAlternativeNameSummaries, 'share.$DOMAIN')].CertificateArn | [0]" \
     --output text)"
 
 if [ "$CERT_ARN" = "None" ] || [ -z "$CERT_ARN" ]; then
-    echo "Requesting a certificate for $DOMAIN and www.$DOMAIN..."
+    echo "Requesting a certificate for $DOMAIN, www.$DOMAIN and share.$DOMAIN..."
     CERT_ARN="$(aws_ acm request-certificate \
         --domain-name "$DOMAIN" \
-        --subject-alternative-names "www.$DOMAIN" \
+        --subject-alternative-names "www.$DOMAIN" "share.$DOMAIN" \
         --validation-method DNS \
         --query CertificateArn --output text)"
 fi
@@ -42,7 +45,9 @@ if [ "$CERT_STATUS" != "ISSUED" ]; then
         sleep 5
     done
     echo
-    echo "Add these CNAME records in Cloudflare (DNS only, not proxied):"
+    # The domain's and www's records are already there from the first certificate: ACM uses the
+    # same record for a name in every certificate this account requests
+    echo "Add these CNAME records in Cloudflare (DNS only, not proxied), if they aren't there yet:"
     echo "$RECORDS" | sort -u | while read -r name value; do
         echo "  $name  ->  $value"
     done
@@ -96,6 +101,9 @@ echo "Stack $STACK_NAME is up to date."
 echo "  Bucket:        $(output BucketName)"
 echo "  Distribution:  $(output DistributionId)  ($(output DistributionDomainName))"
 echo "  Deploy role:   $(output DeployRoleArn)"
+echo
+echo "DNS in Cloudflare (DNS only, not proxied): $DOMAIN, www.$DOMAIN and share.$DOMAIN are each"
+echo "  a CNAME to $(output DistributionDomainName)"
 echo
 echo "Let GitHub Actions publish on pushes to main:"
 echo "  gh variable set AWS_DEPLOY_ROLE_ARN --body '$(output DeployRoleArn)'"

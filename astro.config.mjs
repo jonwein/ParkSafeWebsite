@@ -16,8 +16,8 @@ export default defineConfig({
   },
   integrations: [
     preact(),
-    // Leaves out /r (invite links, noindex) and the 404 page
-    sitemap({ filter: (page) => !/\/(r|404)\/?$/.test(new URL(page).pathname) }),
+    // Leaves out /r and /car (invite and shared-car links, noindex) and the 404 page
+    sitemap({ filter: (page) => !/\/(r|car|404)\/?$/.test(new URL(page).pathname) }),
   ],
   vite: {
     plugins: [devApi(env)],

@@ -25,13 +25,18 @@ if [ ! -f "$DIST_DIR/index.html" ]; then
     exit 1
 fi
 
-# The app's invite links need this file. A build that lost it (GitHub's artifact upload drops
-# hidden folders unless told not to) would publish without it and quietly break them.
+# The app's invite links need this file, and its shared-car links the share host's copy (the
+# viewer-request function serves that one on share.parksafeapp.com). A build that lost them
+# (GitHub's artifact upload drops hidden folders unless told not to) would publish without them
+# and quietly break the links.
 AASA=".well-known/apple-app-site-association"
-if [ ! -f "$DIST_DIR/$AASA" ]; then
-    echo "$DIST_DIR/$AASA is missing; invite links would stop opening the app." >&2
-    exit 1
-fi
+AASA_SHARE=".well-known/apple-app-site-association-share"
+for file in "$AASA" "$AASA_SHARE"; do
+    if [ ! -f "$DIST_DIR/$file" ]; then
+        echo "$DIST_DIR/$file is missing; the app's links would stop opening it." >&2
+        exit 1
+    fi
+done
 
 # Fingerprinted assets never change, so browsers keep them for a year. Old ones are left in
 # place for pages still open on the previous build.
@@ -47,10 +52,12 @@ aws s3 sync "$DIST_DIR" "s3://$SITE_BUCKET" \
     --exclude "_astro/*" \
     --cache-control "public,max-age=0,s-maxage=86400"
 
-# Apple fetches this to verify the app's invite links. It has no extension, so name its type.
-aws s3 cp "$DIST_DIR/$AASA" "s3://$SITE_BUCKET/$AASA" \
-    --content-type application/json \
-    --cache-control "public,max-age=0,s-maxage=86400"
+# Apple fetches these to verify the app's links. They have no extension, so name their type.
+for file in "$AASA" "$AASA_SHARE"; do
+    aws s3 cp "$DIST_DIR/$file" "s3://$SITE_BUCKET/$file" \
+        --content-type application/json \
+        --cache-control "public,max-age=0,s-maxage=86400"
+done
 
 INVALIDATION_ID="$(aws cloudfront create-invalidation \
     --distribution-id "$DISTRIBUTION_ID" \

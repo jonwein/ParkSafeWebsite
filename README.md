@@ -1,6 +1,6 @@
 # parksafeapp.com
 
-The ParkSafe website: an NYC parking sign map (`/map`), today's alternate side parking status (`/asp`), and the home, privacy, terms and support pages the iOS app links to. Built with [Astro](https://astro.build) and [Preact](https://preactjs.com); the map uses [MapLibre](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) base maps and [NYC GeoSearch](https://geosearch.planninglabs.nyc) for address search. Served from a private S3 bucket behind CloudFront.
+The ParkSafe website: an NYC parking sign map (`/map`), today's alternate side parking status (`/asp`), shared parked cars (`share.parksafeapp.com/car`), and the home, privacy, terms and support pages the iOS app links to. Built with [Astro](https://astro.build) and [Preact](https://preactjs.com); the map uses [MapLibre](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) base maps and [NYC GeoSearch](https://geosearch.planninglabs.nyc) for address search. Served from a private S3 bucket behind CloudFront.
 
 ## Local development
 
@@ -35,6 +35,7 @@ npm run check:urls -- https://parksafeapp.com
 
 - `src/pages/` — the pages; the Markdown ones build to `<page>/index.html`
 - `src/components/map/` — the map app (`MapApp.tsx`), loaded only on `/map`
+- `src/components/car/` and `src/lib/sharedCar.ts` — the shared-car page (`/car`): reads the car from the link's fragment, which never reaches the server, and shows it on the map
 - `src/lib/restrictions/` — port of the iOS app's restriction logic: sign parsing, when a sign restricts parking, New York time, the ASP calendar
 - `src/lib/tiles.ts` — which sign tiles cover the map, and loading them
 - `public/` — copied as-is. `app-ads.txt` is read by AdMob and has to stay byte-for-byte the same.
@@ -56,6 +57,10 @@ browser ──► CloudFront ──► S3                      pages, scripts
 
 CloudFront adds the website's API key (from SSM `/parksafe-web/api-key`) to requests it forwards, so the key never reaches browsers. Tiles are cached by path until the daily sign-data reload, so however many people look at a block, the API sees about one request per tile per day.
 
+## Shared cars
+
+The app (2.5 and later) shares a parked car as `https://share.parksafeapp.com/car#v=1&ll=…&by=…&what=…&at=…&sign=…`. Everything is in the fragment, so the server never sees the car. The share host has its own app-link file (`public/.well-known/apple-app-site-association-share`, served there by the viewer-request function): only app versions whose entitlements list `share.parksafeapp.com` open the links, and older versions, Android and browsers get this page. Its other pages redirect to the main name.
+
 ## URLs that must keep working
 
 The App Store listing and the iOS app link to `/privacy`, `/terms` and `/support`, and AdMob verifies `/app-ads.txt`. `npm run check:urls` covers all of them, with and without the trailing slash.
@@ -66,8 +71,8 @@ The App Store listing and the iOS app link to `/privacy`, `/terms` and `/support
 Cloudflare DNS (DNS only) → CloudFront (Free flat-rate plan) → private S3 bucket, API Gateway
 ```
 
-- `infra/site.yml` — the bucket, the CloudFront distribution (including the `/tiles/*` and `/asp-calendar` routes to the API), the viewer-request function (www → apex redirect, `/privacy` → `/privacy/index.html`), and the IAM role GitHub Actions uses to publish
-- `infra/deploy.sh` — creates or updates that stack, including the TLS certificate
+- `infra/site.yml` — the bucket, the CloudFront distribution (including the `/tiles/*` and `/asp-calendar` routes to the API), the viewer-request function (www → apex redirect, `/privacy` → `/privacy/index.html`, the share host), and the IAM role GitHub Actions uses to publish
+- `infra/deploy.sh` — creates or updates that stack, including the TLS certificate (the domain, www and share)
 - `infra/publish.sh` — uploads `dist/` and clears the CloudFront cache
 
 Pushes to `main` publish automatically (`.github/workflows/deploy.yml`, using the repository variables `AWS_DEPLOY_ROLE_ARN`, `SITE_BUCKET` and `DISTRIBUTION_ID`). Changes to `infra/site.yml` need `infra/deploy.sh`.

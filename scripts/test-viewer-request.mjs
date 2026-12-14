@@ -30,6 +30,7 @@ const rewrites = [
   ['/404.html', '/404.html'],
   ['/_astro/page.A1b2C3.css', '/_astro/page.A1b2C3.css'],
   ['/r', '/r/index.html'],
+  ['/car', '/car/index.html'],
   // Apple reads this to verify invite links; it has no extension but is a file, not a page
   ['/.well-known/apple-app-site-association', '/.well-known/apple-app-site-association'],
 ];
@@ -54,4 +55,39 @@ assert.equal(withQuery.headers.location.value, 'https://parksafeapp.com/?utm_sou
 
 assert.equal(handler(request(undefined, '/terms')).uri, '/terms/index.html', 'missing Host header');
 
-console.log(`viewer-request: ${rewrites.length * 2 + 3} checks passed`);
+// share.parksafeapp.com: shared cars, and the app-link file that lets only ParkSafe 2.5+ open them
+const shareRewrites = [
+  ['/car', '/car/index.html'],
+  ['/car/', '/car/index.html'],
+  ['/car/index.html', '/car/index.html'],
+  ['/.well-known/apple-app-site-association', '/.well-known/apple-app-site-association-share'],
+  // What the page loads
+  ['/_astro/CarApp.A1b2C3.js', '/_astro/CarApp.A1b2C3.js'],
+  ['/favicon.svg', '/favicon.svg'],
+  ['/badges/app-store-black.svg', '/badges/app-store-black.svg'],
+  ['/404.html', '/404.html'],
+];
+for (const [uri, expected] of shareRewrites) {
+  const result = handler(request('share.parksafeapp.com', uri));
+  assert.equal(result.statusCode, undefined, `share ${uri} redirected`);
+  assert.equal(result.uri, expected, `share ${uri}`);
+}
+
+// The rest of the site lives on the main name
+const shareRedirects = [
+  ['/', 'https://parksafeapp.com/'],
+  ['/map', 'https://parksafeapp.com/map'],
+  ['/map/', 'https://parksafeapp.com/map/'],
+  ['/r', 'https://parksafeapp.com/r'],
+  ['/cars', 'https://parksafeapp.com/cars'],
+];
+for (const [uri, location] of shareRedirects) {
+  const result = handler(request('share.parksafeapp.com', uri));
+  assert.equal(result.statusCode, 301, `share ${uri}`);
+  assert.equal(result.headers.location.value, location, `share ${uri}`);
+}
+const shareQuery = handler(request('share.parksafeapp.com', '/r', { c: { value: 'ABC123' } }));
+assert.equal(shareQuery.headers.location.value, 'https://parksafeapp.com/r?c=ABC123');
+
+const checks = rewrites.length * 2 + 3 + shareRewrites.length + shareRedirects.length + 1;
+console.log(`viewer-request: ${checks} checks passed`);
