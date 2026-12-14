@@ -30,6 +30,7 @@ import { useSignTiles } from '../map/useSignTiles';
 setWorkerUrl(mapWorkerUrl);
 
 const CAR_ZOOM = 17;
+const HOUR = 3_600_000;
 const DAY = 86_400_000;
 /** Every sign: the car page has no filters */
 const NO_FILTERS: SignFilters = { types: new Set(), days: new Set(), slots: new Set(), slotMode: 'restricted' };
@@ -204,6 +205,8 @@ function CarMap({ car }: { car: SharedCar }) {
   let message: preact.ComponentChild = null;
   if (area === 'zoomOut') {
     message = 'Zoom in to see parking signs';
+  } else if (area === 'outside') {
+    message = 'ParkSafe covers New York City only';
   } else if (failed) {
     message = (
       <>
@@ -250,8 +253,9 @@ function CarMap({ car }: { car: SharedCar }) {
 function CarCard({ car, now, onShowCar }: { car: SharedCar; now: number; onShowCar: () => void }) {
   const { moveBy } = car;
   const left = moveBy === undefined ? undefined : moveBy - now;
-  // The app's status colors: red once passed, orange within a day, green past that
-  const tone = left === undefined ? 'gray' : left < 0 ? 'red' : left < DAY ? 'orange' : 'green';
+  // The app's shared-car colors: red within an hour, orange within a day, green past that,
+  // gray once passed or with no time
+  const tone = left === undefined || left < 0 ? 'gray' : left < HOUR ? 'red' : left < DAY ? 'orange' : 'green';
 
   let headline: string;
   let detail: string | undefined;
@@ -270,10 +274,15 @@ function CarCard({ car, now, onShowCar }: { car: SharedCar; now: number; onShowC
     if (moveBy === undefined) return;
     const ics = calendarFile({ ...car, moveBy }, location.href, Date.now(), crypto.randomUUID());
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'move-the-car.ics';
-    link.click();
+    if (isIOS) {
+      // Safari shows the event with Add to Calendar; a download would put it in Files
+      location.assign(url);
+    } else {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'move-the-car.ics';
+      link.click();
+    }
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
