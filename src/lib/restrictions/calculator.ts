@@ -4,7 +4,16 @@
 import type { AspCalendar } from './asp';
 import { parseTime } from './days';
 import { nycDateKey } from './nycTime';
-import { activeWindow, isAlwaysRestricted, nextRestrictionStart, seasonContains, seasonNextStart, type Season } from './timeCalculator';
+import {
+  activeWindow,
+  isAlwaysRestricted,
+  isEveryDay,
+  nextRestrictionStart,
+  seasonContains,
+  seasonNextStart,
+  suspendedForHoliday,
+  type Season,
+} from './timeCalculator';
 
 export type RestrictionStatus =
   /** Safe to park, with minutes until the next restriction (undefined when none is coming) */
@@ -25,6 +34,8 @@ export interface Window {
   season?: Season;
   /** Applies only on days the public schools are open */
   schoolDays?: boolean;
+  /** Applies on major legal holidays too, whatever the weekday ("SATURDAY SUNDAY & HOLIDAYS") */
+  onHolidays?: boolean;
 }
 
 export interface StatusOptions {
@@ -32,6 +43,11 @@ export interface StatusOptions {
   category?: string | null;
   /** The 311 calendar: ASP suspensions and school closures */
   calendar?: AspCalendar;
+  /**
+   * The sign as a whole is in effect seven days a week, so major legal holidays don't lift it.
+   * Undefined: judged from the window's own days.
+   */
+  everyDay?: boolean;
 }
 
 /**
@@ -40,7 +56,7 @@ export interface StatusOptions {
  * rule simply applies.
  */
 export function windowStatus(window: Window, at: number, options: StatusOptions = {}): RestrictionStatus {
-  const { days, startTime, endTime, season, schoolDays } = window;
+  const { days, startTime, endTime, season, schoolDays, onHolidays = false } = window;
   if (!days?.length || startTime == null || endTime == null) return { kind: 'unknown' };
 
   if (!parseTime(startTime) || !parseTime(endTime)) return { kind: 'unknown' };
@@ -52,21 +68,23 @@ export function windowStatus(window: Window, at: number, options: StatusOptions 
   }
 
   // Windows that don't apply on the day they'd start: out of season, school-day signs on days
-  // schools are closed, and street cleaning on ASP-suspended days
+  // schools are closed, street cleaning on ASP-suspended days, and major legal holidays
+  const everyDay = options.everyDay ?? isEveryDay(days);
   const suspended = (start: number) => {
     if (season && !seasonContains(season, start)) return true;
     const day = options.calendar?.get(nycDateKey(start));
     if (schoolDays && day?.schoolsOpen === false) return true;
-    return options.category === 'StreetCleaning' && day?.status === 'suspended';
+    if (options.category === 'StreetCleaning' && day?.status === 'suspended') return true;
+    return suspendedForHoliday(start, endTime, everyDay, onHolidays);
   };
 
-  const inForce = activeWindow(days, startTime, endTime, at, suspended);
+  const inForce = activeWindow(days, startTime, endTime, at, suspended, onHolidays);
   if (inForce) return { kind: 'restricted', minutes: Math.ceil((inForce.end - at) / 60_000) };
 
   // Next start, skipping the ones that don't apply
-  let nextStart = nextRestrictionStart(days, startTime, at, season);
+  let nextStart = nextRestrictionStart(days, startTime, at, season, onHolidays);
   while (nextStart !== undefined && suspended(nextStart)) {
-    nextStart = nextRestrictionStart(days, startTime, nextStart, season);
+    nextStart = nextRestrictionStart(days, startTime, nextStart, season, onHolidays);
   }
   return {
     kind: 'safe',
@@ -79,7 +97,8 @@ export function windowStatus(window: Window, at: number, options: StatusOptions 
  * last overlapping window ends; otherwise the soonest upcoming restriction wins.
  */
 export function signStatus(windows: Window[], at: number, options: StatusOptions = {}): RestrictionStatus {
-  const statuses = windows.map((window) => windowStatus(window, at, options));
+  const everyDay = isEveryDay(windows.flatMap((window) => window.days ?? []));
+  const statuses = windows.map((window) => windowStatus(window, at, { ...options, everyDay }));
   if (!statuses.length) return { kind: 'unknown' };
   if (statuses.some((s) => s.kind === 'neverAvailable')) return { kind: 'neverAvailable' };
 

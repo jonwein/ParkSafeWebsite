@@ -33,6 +33,19 @@ ParkSafe ("we", "our", or "the app") is a parking assistance application that he
 - **Why:** To identify and fix bugs, improving app stability for all users
 - **Storage:** Crash data is sent to Firebase Crashlytics (Google) and stored on their servers. This data does not include personal information, location, or any content from your reminders.
 
+### Usage and Performance Data
+
+To learn which features help and what is slow, ParkSafe sends Google's Firebase services a record of what is used in the app, never where.
+
+- **Parking:** That a car was saved, how (for example, imported from Apple Maps), how many signs the app offered and which in the list you picked, the kind of rule (for example, street cleaning), whether a reminder was set, and how many minutes the car stayed parked.
+- **Features:** That the map filters, pin labels, search, sign details, alternate side calendar, reminders, notifications, Live Activity, auto-detect setup, Invite Friends or Share Car were used, and whether a shared-car link worked.
+- **Settings:** Whether notifications, location access and Live Activities are on, whether you have a ParkSafe widget, and whether auto-detect has run lately.
+- **Purchases and ads:** That the Remove Ads screen, a purchase or an ad was shown, completed or failed, and which pricing option the app showed you.
+- **Performance:** How long the app takes to start and to load signs, and the size, speed and result of its network requests.
+- **What comes with it:** A random identifier for your installation of the app (a new one if you reinstall), your device model, iOS and app version, and your approximate region. Google works out the region from your IP address, not from GPS.
+- **Not included:** Your location, your car's location or address, which sign you parked at or opened, what you search for, and what a shared-car link contains.
+- **Storage:** This data is handled by Google Analytics for Firebase and Firebase Performance Monitoring on Google's servers.
+
 ### Advertising Data
 
 ParkSafe is supported by ads served through Google AdMob. To deliver and measure these ads, Google may collect:
@@ -97,7 +110,8 @@ ParkSafe uses the following third-party services:
 - **Amazon Web Services (AWS):** Hosts our API infrastructure. AWS does not receive any personal information. See [AWS Privacy Policy](https://aws.amazon.com/privacy/).
 - **Apple MapKit:** Displays maps within the app. See [Apple Privacy Policy](https://www.apple.com/privacy/).
 - **Firebase Crashlytics (Google):** Collects crash reports to help us improve app stability. This includes device model, OS version, and crash stack traces. No personal information is collected. See [Firebase Privacy Policy](https://firebase.google.com/support/privacy).
-- **Firebase Analytics and Remote Config (Google):** Collects aggregated, non-identifying product usage events (e.g. paywall views, ad impressions) to help us understand how features are used. See [Firebase Privacy Policy](https://firebase.google.com/support/privacy).
+- **Firebase Analytics and Remote Config (Google):** Firebase Analytics collects the usage events listed under Usage and Performance Data, to help us understand how features are used. Remote Config sends the app its settings, such as which pricing option to show. See [Firebase Privacy Policy](https://firebase.google.com/support/privacy).
+- **Firebase Performance Monitoring (Google):** Measures how fast the app starts and how its network requests perform. It records which service a request went to, not the request's details, which is where the map's coordinates are. See [Firebase Privacy Policy](https://firebase.google.com/support/privacy).
 - **Google AdMob:** Serves in-app advertisements. AdMob may collect your Advertising Identifier (IDFA, if you grant tracking permission), IP address, device information, and ad interaction data. AdMob shares this data with Google-certified advertising partners to serve and measure ads. See [Google's Privacy & Terms](https://policies.google.com/technologies/ads) and the [list of Google's advertising partners](https://support.google.com/admob/answer/9012903).
 - **Google User Messaging Platform (UMP):** Presents the consent message shown to users in regulated regions (EEA, UK, Switzerland, California, and other U.S. states with privacy laws). Your consent choices are stored on your device and transmitted to AdMob and advertising partners under the IAB Transparency and Consent Framework (TCF). See [UMP information](https://support.google.com/admob/answer/10115942).
 
@@ -132,6 +146,8 @@ To delete all locally stored data:
 
 1. Delete the ParkSafe app from your device
 2. All local data (reminders, preferences) will be permanently removed
+
+Usage and performance data is tied only to a random identifier for that installation. If you reinstall ParkSafe, it gets a new one.
 
 If you have used Invite Friends, email [parksafellc@gmail.com](mailto:parksafellc@gmail.com) with the invite code shown on that screen and we will delete your referral records.
 
@@ -184,6 +200,7 @@ ParkSafe complies with the EU General Data Protection Regulation (GDPR) and the 
 
 - **Location data** (used in-app only, never stored on our servers): legitimate interest in providing the core app functionality.
 - **Crash and diagnostic data:** legitimate interest in maintaining app stability.
+- **Usage and performance data:** legitimate interest in understanding how the app is used and keeping it fast.
 - **Referral data** (only if you use Invite Friends): necessary to provide the referral rewards you chose to take part in.
 - **Advertising data** (IDFA, IP address, ad interaction data shared with AdMob and its partners): your consent, gathered through the Google User Messaging Platform consent message shown on first launch. You can withdraw consent at any time via "Manage Privacy Choices" inside the app, or by purchasing "Remove Ads" to disable advertising entirely.
 
@@ -200,7 +217,7 @@ To exercise these rights, contact us at [parksafellc@gmail.com](mailto:parksafel
 
 ### Summary
 
-ParkSafe is designed with privacy in mind. We only use your location in real-time to show nearby parking signs—we don't store it, track it, or share it with advertisers. Your reminders stay on your device. ParkSafe is supported by ads served through Google AdMob; you can disable tracking, manage your consent choices in-app, or purchase "Remove Ads" to remove ads entirely.
+ParkSafe is designed with privacy in mind. We only use your location in real-time to show nearby parking signs—we don't store it, track it, or share it with advertisers. Your reminders stay on your device. We collect usage and performance data to improve the app, and it never says where you are or where you parked. ParkSafe is supported by ads served through Google AdMob; you can disable tracking, manage your consent choices in-app, or purchase "Remove Ads" to remove ads entirely.
 
 ---
 
