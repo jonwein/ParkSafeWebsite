@@ -74,10 +74,11 @@ function isFixedHoliday(month: number, day: number): boolean {
 
 /**
  * Whether the window starting at `start` is suspended for a major legal holiday. Signs in effect
- * seven days a week (`everyDay`) and signs naming holidays (`onHolidays`) stay in effect.
+ * seven days a week (`signDays`: the days of every window on the sign) and signs naming holidays
+ * (`onHolidays`) stay in effect. The days are only counted on a holiday: this runs for every pin.
  */
-export function suspendedForHoliday(start: number, endTime: string, everyDay: boolean, onHolidays: boolean): boolean {
-  if (everyDay || onHolidays || !isMajorHoliday(nycParts(start))) return false;
+export function suspendedForHoliday(start: number, endTime: string, signDays: string[], onHolidays: boolean): boolean {
+  if (onHolidays || !isMajorHoliday(nycParts(start)) || isEveryDay(signDays)) return false;
   // The suspension ends at midnight. A window that runs past it is back in force then, so it's
   // kept whole: calling the night clear would miss the morning after.
   const end = restrictionEndDate(start, endTime);

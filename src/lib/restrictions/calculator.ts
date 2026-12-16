@@ -7,7 +7,6 @@ import { nycDateKey } from './nycTime';
 import {
   activeWindow,
   isAlwaysRestricted,
-  isEveryDay,
   nextRestrictionStart,
   seasonContains,
   seasonNextStart,
@@ -44,10 +43,10 @@ export interface StatusOptions {
   /** The 311 calendar: ASP suspensions and school closures */
   calendar?: AspCalendar;
   /**
-   * The sign as a whole is in effect seven days a week, so major legal holidays don't lift it.
-   * Undefined: judged from the window's own days.
+   * The days of every window on the sign, when it has more than this one. A sign in effect seven
+   * days a week isn't lifted on major legal holidays.
    */
-  everyDay?: boolean;
+  signDays?: string[];
 }
 
 /**
@@ -69,13 +68,16 @@ export function windowStatus(window: Window, at: number, options: StatusOptions 
 
   // Windows that don't apply on the day they'd start: out of season, school-day signs on days
   // schools are closed, street cleaning on ASP-suspended days, and major legal holidays
-  const everyDay = options.everyDay ?? isEveryDay(days);
   const suspended = (start: number) => {
     if (season && !seasonContains(season, start)) return true;
     const day = options.calendar?.get(nycDateKey(start));
     if (schoolDays && day?.schoolsOpen === false) return true;
-    if (options.category === 'StreetCleaning' && day?.status === 'suspended') return true;
-    return suspendedForHoliday(start, endTime, everyDay, onHolidays);
+    if (options.category === 'StreetCleaning') {
+      if (day?.status === 'suspended') return true;
+      // The city's calendar for the day wins over the holiday dates worked out here
+      if (day?.status === 'inEffect') return false;
+    }
+    return suspendedForHoliday(start, endTime, options.signDays ?? days, onHolidays);
   };
 
   const inForce = activeWindow(days, startTime, endTime, at, suspended, onHolidays);
@@ -97,8 +99,8 @@ export function windowStatus(window: Window, at: number, options: StatusOptions 
  * last overlapping window ends; otherwise the soonest upcoming restriction wins.
  */
 export function signStatus(windows: Window[], at: number, options: StatusOptions = {}): RestrictionStatus {
-  const everyDay = isEveryDay(windows.flatMap((window) => window.days ?? []));
-  const statuses = windows.map((window) => windowStatus(window, at, { ...options, everyDay }));
+  const signOptions = windows.length > 1 ? { ...options, signDays: windows.flatMap((window) => window.days ?? []) } : options;
+  const statuses = windows.map((window) => windowStatus(window, at, signOptions));
   if (!statuses.length) return { kind: 'unknown' };
   if (statuses.some((s) => s.kind === 'neverAvailable')) return { kind: 'neverAvailable' };
 

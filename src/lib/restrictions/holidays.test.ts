@@ -3,6 +3,7 @@
 // dates and the wording.
 import { describe, expect, it } from 'vitest';
 import { formatWindow } from '../../components/map/format';
+import type { AspCalendar, AspStatus } from './asp';
 import { signStatus, type Window } from './calculator';
 import { dateKey, nycDateAfter, nycInstant } from './nycTime';
 import { toSign } from './sign';
@@ -32,6 +33,19 @@ describe('major legal holidays', () => {
     // In effect every day across two windows
     const split: Window[] = [{ ...meter, days: monFri }, { ...meter, days: ['Sat', 'Sun'] }];
     expect(signStatus(split, christmas)).toEqual({ kind: 'restricted', minutes: 7 * 60 });
+  });
+
+  it('lets the 311 calendar decide for street cleaning', () => {
+    const cleaning: Window = { days: ['Fri'], startTime: '08:00:00', endTime: '09:30:00' };
+    const at = nycInstant(2026, 12, 25, 8, 30);
+    const kind = (status?: AspStatus) => {
+      const calendar: AspCalendar = new Map(status ? [['2026-12-25', { date: '2026-12-25', status }]] : []);
+      return signStatus([cleaning], at, { category: 'StreetCleaning', calendar }).kind;
+    };
+    expect(kind('suspended')).toBe('safe');
+    expect(kind('inEffect')).toBe('restricted');
+    expect(kind('noInformation')).toBe('safe');
+    expect(kind()).toBe('safe');
   });
 
   it('keeps a night that runs past the holiday', () => {
