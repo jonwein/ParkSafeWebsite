@@ -328,8 +328,8 @@ function Intro() {
         </li>
       </ul>
       <p class="fine-print">
-        Always read the posted signs. Sign data from NYC DOT, updated weekly. Street cleaning is shown as clear on days
-        alternate side parking is suspended.
+        Always read the posted signs. Sign data from NYC DOT, updated weekly. Pins account for days alternate side
+        parking is suspended and for major legal holidays.
       </p>
       <div class="intro-app">
         <p>Save where you parked and get reminded before you have to move, with the free iPhone app.</p>

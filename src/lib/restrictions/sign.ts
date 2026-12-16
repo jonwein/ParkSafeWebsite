@@ -34,6 +34,8 @@ export interface SignProperties {
         season_end?: string | null;
         /** Applies only on days the public schools are open ("SCHOOL DAYS") */
         school_days?: boolean | null;
+        /** Applies on major legal holidays too ("SATURDAY SUNDAY & HOLIDAYS") */
+        holidays?: boolean | null;
       }[]
     | null;
 }
@@ -148,6 +150,7 @@ export function toSign(feature: SignFeature): Sign {
     endTime: w.end_time ?? undefined,
     season: parseSeason(w.season_start, w.season_end),
     schoolDays: w.school_days ?? false,
+    onHolidays: w.holidays ?? false,
   }));
   const windows = (
     parsed.length

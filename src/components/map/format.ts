@@ -52,7 +52,10 @@ export function formatDays(days: string[] | null | undefined): string | undefine
   return ordered.join(', ');
 }
 
-/** "Mon–Fri, 7 AM–10 AM", "Anytime, May 15–Sep 30" or "Mon–Fri, 7 AM–4 PM, school days" */
+/**
+ * "Mon–Fri, 7 AM–10 AM", "Anytime, May 15–Sep 30", "Mon–Fri, 7 AM–4 PM, school days" or
+ * "Sat, Sun & holidays, 7 AM–7 PM"
+ */
 export function formatWindow(window: SignWindow): string {
   return [formatHours(window), window.season && formatSeason(window.season), window.schoolDays && 'school days']
     .filter(Boolean)
@@ -61,7 +64,8 @@ export function formatWindow(window: SignWindow): string {
 
 function formatHours(window: SignWindow): string {
   if (isAlwaysRestricted(window.days, window.startTime, window.endTime)) return 'Anytime';
-  const days = formatDays(window.days);
+  const listed = formatDays(window.days);
+  const days = window.onHolidays && listed && listed !== 'Every day' ? `${listed} & holidays` : listed;
   const start = formatClock(window.startTime);
   const end = formatClock(window.endTime);
   const hours = start && end ? `${start}–${end}` : start ? `from ${start}` : undefined;

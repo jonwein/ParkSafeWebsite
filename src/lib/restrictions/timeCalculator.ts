@@ -44,20 +44,71 @@ export function seasonNextStart(season: Season, instant: number): number {
   return thisYear > instant ? thisYear : nycInstant(year + 1, season.startMonth, season.startDay);
 }
 
-/** The next restriction start after `after` for a days/start-time rule, in season if it has one */
+/**
+ * Whether a New York date is one of the six major legal holidays, or the day one is observed.
+ * Port of MajorHoliday. Both rules are in the city's traffic rules (34 RCNY):
+ * - 4-08(a)(7): stopping, standing, parking and meter rules are suspended on New Year's Day,
+ *   Memorial Day, Independence Day, Labor Day, Thanksgiving and Christmas, except where the signs
+ *   are in effect seven days a week. When New Year's, July 4 or Christmas is observed on another
+ *   day, on both days.
+ * - 4-01: "Holiday" on a sign means these six.
+ * The other holidays lift street cleaning only, and those come from the 311 calendar.
+ */
+export function isMajorHoliday(date: { year: number; month: number; day: number; weekday: number }): boolean {
+  const { year, month, day, weekday } = date;
+  const isMonday = weekday === 2;
+  const isFriday = weekday === 6;
+  if (month === 5 && isMonday && day >= 25) return true; // Memorial Day: last Monday
+  if (month === 9 && isMonday && day <= 7) return true; // Labor Day: first Monday
+  if (month === 11 && weekday === 5 && day >= 22 && day <= 28) return true; // Thanksgiving: fourth Thursday
+  if (isFixedHoliday(month, day)) return true;
+  // One on a Saturday is observed the Friday before, one on a Sunday the Monday after
+  if (!isFriday && !isMonday) return false;
+  const neighbor = new Date(Date.UTC(year, month - 1, day + (isFriday ? 1 : -1)));
+  return isFixedHoliday(neighbor.getUTCMonth() + 1, neighbor.getUTCDate());
+}
+
+function isFixedHoliday(month: number, day: number): boolean {
+  return (month === 1 && day === 1) || (month === 7 && day === 4) || (month === 12 && day === 25);
+}
+
+/**
+ * Whether the window starting at `start` is suspended for a major legal holiday. Signs in effect
+ * seven days a week (`signDays`: the days of every window on the sign) and signs naming holidays
+ * (`onHolidays`) stay in effect. The days are only counted on a holiday: this runs for every pin.
+ */
+export function suspendedForHoliday(start: number, endTime: string, signDays: string[], onHolidays: boolean): boolean {
+  if (onHolidays || !isMajorHoliday(nycParts(start)) || isEveryDay(signDays)) return false;
+  // The suspension ends at midnight. A window that runs past it is back in force then, so it's
+  // kept whole: calling the night clear would miss the morning after.
+  const end = restrictionEndDate(start, endTime);
+  const next = nycDateAfter(start, 1);
+  return end !== undefined && end <= nycInstant(next.year, next.month, next.day);
+}
+
+/** Whether `days` (every window's, together) name all seven days of the week */
+export function isEveryDay(days: string[]): boolean {
+  return new Set(days.map(weekdayNumber).filter((w) => w !== undefined)).size === 7;
+}
+
+/**
+ * The next restriction start after `after` for a days/start-time rule, in season if it has one.
+ * `onHolidays`: it applies on major legal holidays too, whatever the weekday.
+ */
 export function nextRestrictionStart(
   days: string[],
   startTime: string,
   after: number,
   season?: Season,
+  onHolidays = false,
 ): number | undefined {
-  if (!season) return nextStartIgnoringSeason(days, startTime, after);
+  if (!season) return nextStartIgnoringSeason(days, startTime, after, onHolidays);
   // Search from the season's start when out of season, and again past a season's end
   let from = after;
   for (let attempt = 0; attempt < 3; attempt++) {
     const seasonStart = seasonNextStart(season, from);
     const searchFrom = seasonStart > from ? seasonStart - 1000 : from;
-    const start = nextStartIgnoringSeason(days, startTime, searchFrom);
+    const start = nextStartIgnoringSeason(days, startTime, searchFrom, onHolidays);
     if (start === undefined) return undefined;
     if (seasonContains(season, start)) return start;
     from = start;
@@ -65,7 +116,12 @@ export function nextRestrictionStart(
   return undefined;
 }
 
-function nextStartIgnoringSeason(days: string[], startTime: string, after: number): number | undefined {
+function nextStartIgnoringSeason(
+  days: string[],
+  startTime: string,
+  after: number,
+  onHolidays: boolean,
+): number | undefined {
   if (!days.length) return undefined;
   const time = parseTime(startTime);
   if (!time) return undefined;
@@ -75,7 +131,7 @@ function nextStartIgnoringSeason(days: string[], startTime: string, after: numbe
   let soonest: number | undefined;
   for (let offset = 0; offset < 8; offset++) {
     const date = nycDateAfter(after, offset);
-    if (!weekdays.includes(date.weekday)) continue;
+    if (!weekdays.includes(date.weekday) && !(onHolidays && isMajorHoliday(date))) continue;
     const start = nycInstant(date.year, date.month, date.day, time.hour, time.minute);
     if (start > after && (soonest === undefined || start < soonest)) soonest = start;
   }
@@ -100,7 +156,8 @@ export function nextNotificationTime(
  * `days` and lasts at most 24 hours, running past midnight when it ends before it starts
  * ("Mon 10PM-6AM" is Monday night into Tuesday morning), so only yesterday's and today's
  * windows can contain `now`. `isSuspended` says whether the window starting at an instant
- * doesn't apply (street cleaning on an ASP-suspended day).
+ * doesn't apply (street cleaning on an ASP-suspended day). `onHolidays`: windows start on major
+ * legal holidays too.
  */
 export function activeWindow(
   days: string[],
@@ -108,6 +165,7 @@ export function activeWindow(
   endTime: string,
   now: number,
   isSuspended: (start: number) => boolean = () => false,
+  onHolidays = false,
 ): { start: number; end: number } | undefined {
   const time = parseTime(startTime);
   if (!time) return undefined;
@@ -115,7 +173,7 @@ export function activeWindow(
 
   for (const offset of [-1, 0]) {
     const date = nycDateAfter(now, offset);
-    if (!weekdays.has(date.weekday)) continue;
+    if (!weekdays.has(date.weekday) && !(onHolidays && isMajorHoliday(date))) continue;
     const start = nycInstant(date.year, date.month, date.day, time.hour, time.minute);
     if (start > now) continue;
     const end = restrictionEndDate(start, endTime);
