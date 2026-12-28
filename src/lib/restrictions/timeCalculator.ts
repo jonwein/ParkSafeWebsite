@@ -183,6 +183,24 @@ export function activeWindow(
   return undefined;
 }
 
+/**
+ * When a restriction in force lets up: `end`, unless another window takes over by then. "NO PARKING
+ * SATURDAY SUNDAY" is a window for each day, midnight to midnight, and Saturday's end read as when
+ * the car could stay. `endInForce`: when the sign's window in force at an instant ends, the last to
+ * end if several.
+ */
+export function endOfRun(end: number, endInForce: (at: number) => number | undefined): number {
+  // A week of them is as far as a sign's days go before they repeat
+  const limit = end + 7 * 86_400_000;
+  while (end < limit) {
+    // A minute on, as a window until midnight can be written as ending at 23:59
+    const next = endInForce(end + 60_000);
+    if (next === undefined || next <= end) break;
+    end = next;
+  }
+  return end;
+}
+
 /** When a restriction that started at `start` ends; an end at or before the start is the next day */
 export function restrictionEndDate(start: number, endTime: string): number | undefined {
   const time = parseTime(endTime);
@@ -190,9 +208,9 @@ export function restrictionEndDate(start: number, endTime: string): number | und
   const { year, month, day } = nycParts(start);
   const end = nycInstant(year, month, day, time.hour, time.minute);
   if (end > start) return end;
-  const next = nycDateAfter(end, 1);
-  const wall = nycParts(end);
-  return nycInstant(next.year, next.month, next.day, wall.hour, wall.minute);
+  // Set on the next day's own clock: the night after the clocks went forward, a day added to a 2 AM
+  // that never came was 3 AM
+  return nycInstant(year, month, day + 1, time.hour, time.minute);
 }
 
 /** Every day (or a keyword like "daily") and a 24-hour window */
