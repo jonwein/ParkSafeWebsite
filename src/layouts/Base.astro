@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { APP_STORE_ID } from '../lib/app';
+import { smartBannerContent } from '../lib/app';
 
 interface Props {
   title: string;
@@ -41,7 +41,7 @@ const nav = [
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
     <!-- Safari on iPhone offers the app in a banner at the top -->
-    <meta name="apple-itunes-app" content={`app-id=${APP_STORE_ID}`} />
+    <meta name="apple-itunes-app" content={smartBannerContent(Astro.url.pathname)} />
     <meta property="og:site_name" content="ParkSafe" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

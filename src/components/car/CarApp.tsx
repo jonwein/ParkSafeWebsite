@@ -8,7 +8,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FeatureCollection, Point } from 'geojson';
-import { APP_STORE_URL } from '../../lib/app';
+import { appStoreLink } from '../../lib/app';
 import { loadAspCalendar } from '../../lib/aspClient';
 import type { AspCalendar } from '../../lib/restrictions/asp';
 import { nycDateKey } from '../../lib/restrictions/nycTime';
@@ -315,7 +315,7 @@ function CarCard({ car, now, onShowCar }: { car: SharedCar; now: number; onShowC
 
       <div class="car-get-app">
         <p>Get your own reminder before you have to move, with the free ParkSafe app.</p>
-        <a class="app-store-badge" href={APP_STORE_URL}>
+        <a class="app-store-badge" href={appStoreLink('/car')}>
           <picture>
             <source srcset="/badges/app-store-white.svg" media="(prefers-color-scheme: dark)" />
             <img src="/badges/app-store-black.svg" alt="Download ParkSafe on the App Store" width="168" height="56" />

@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadAspCalendar } from '../../lib/aspClient';
-import { APP_STORE_URL } from '../../lib/app';
+import { appStoreLink } from '../../lib/app';
 import type { Place } from '../../lib/geosearch';
 import type { AspCalendar } from '../../lib/restrictions/asp';
 import { nycDateKey } from '../../lib/restrictions/nycTime';
@@ -333,7 +333,7 @@ function Intro() {
       </p>
       <div class="intro-app">
         <p>Save where you parked and get reminded before you have to move, with the free iPhone app.</p>
-        <a class="app-store-badge" href={APP_STORE_URL}>
+        <a class="app-store-badge" href={appStoreLink('/map')}>
           <picture>
             <source srcset="/badges/app-store-white.svg" media="(prefers-color-scheme: dark)" />
             <img src="/badges/app-store-black.svg" alt="Download ParkSafe on the App Store" width="168" height="56" />
