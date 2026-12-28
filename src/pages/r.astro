@@ -3,7 +3,7 @@
 // straight to its invite screen (see public/.well-known/apple-app-site-association); everyone
 // else lands here. The code comes from the query string, so this one static page serves them all.
 import Base from '../layouts/Base.astro';
-import { APP_STORE_URL as appStoreURL } from '../lib/app';
+import { appStoreLink } from '../lib/app';
 ---
 
 <Base
@@ -26,7 +26,7 @@ import { APP_STORE_URL as appStoreURL } from '../lib/app';
     </div>
 
     <div class="actions">
-      <a class="button primary" href={appStoreURL}>Get ParkSafe on the App Store</a>
+      <a class="button primary" href={appStoreLink(Astro.url.pathname)}>Get ParkSafe on the App Store</a>
       <a class="button" href="parksafe://r" data-open-app hidden>I have ParkSafe: open it</a>
     </div>
 

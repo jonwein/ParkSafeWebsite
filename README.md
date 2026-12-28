@@ -38,6 +38,7 @@ npm run check:urls -- https://parksafeapp.com
 - `src/components/car/` and `src/lib/sharedCar.ts` — the shared-car page (`/car`): reads the car from the link's fragment, which never reaches the server, and shows it on the map
 - `src/lib/restrictions/` — port of the iOS app's restriction logic: sign parsing, when a sign restricts parking, New York time, the ASP calendar
 - `src/lib/tiles.ts` — which sign tiles cover the map, and loading them
+- `src/lib/app.ts` — the App Store link. Every page's link and Safari banner carry a campaign named after the page (`web-map`, `web-asp`, …), so App Store Connect can say which pages bring downloads (Analytics → Acquisition → Campaigns)
 - `public/` — copied as-is. `app-ads.txt` is read by AdMob and has to stay byte-for-byte the same.
 - `infra/` — hosting stack and deploy scripts
 
