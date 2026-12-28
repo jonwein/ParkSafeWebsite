@@ -6,6 +6,7 @@ import { parseTime } from './days';
 import { nycDateKey } from './nycTime';
 import {
   activeWindow,
+  endOfRun,
   isAlwaysRestricted,
   nextRestrictionStart,
   seasonContains,
@@ -50,12 +51,28 @@ export interface StatusOptions {
 }
 
 /**
+ * Whether the window starting at `start` doesn't apply: out of season, a school-day sign on a day
+ * schools are closed, street cleaning on an ASP-suspended day, or a major legal holiday.
+ */
+function isSuspended(window: Window, start: number, options: StatusOptions): boolean {
+  if (window.season && !seasonContains(window.season, start)) return true;
+  const day = options.calendar?.get(nycDateKey(start));
+  if (window.schoolDays && day?.schoolsOpen === false) return true;
+  if (options.category === 'StreetCleaning') {
+    if (day?.status === 'suspended') return true;
+    // The city's calendar for the day wins over the holiday dates worked out here
+    if (day?.status === 'inEffect') return false;
+  }
+  return suspendedForHoliday(start, window.endTime ?? '', options.signDays ?? window.days ?? [], window.onHolidays ?? false);
+}
+
+/**
  * Status of one restriction window at `at`. Special conditions ("COMMERCIAL VEHICLES ONLY",
  * "PERMIT REQUIRED") don't change it: each names who else may park, so for a private car the
  * rule simply applies.
  */
 export function windowStatus(window: Window, at: number, options: StatusOptions = {}): RestrictionStatus {
-  const { days, startTime, endTime, season, schoolDays, onHolidays = false } = window;
+  const { days, startTime, endTime, season, onHolidays = false } = window;
   if (!days?.length || startTime == null || endTime == null) return { kind: 'unknown' };
 
   if (!parseTime(startTime) || !parseTime(endTime)) return { kind: 'unknown' };
@@ -66,20 +83,7 @@ export function windowStatus(window: Window, at: number, options: StatusOptions 
     return { kind: 'safe', minutes: Math.ceil((seasonNextStart(season, at) - at) / 60_000) };
   }
 
-  // Windows that don't apply on the day they'd start: out of season, school-day signs on days
-  // schools are closed, street cleaning on ASP-suspended days, and major legal holidays
-  const suspended = (start: number) => {
-    if (season && !seasonContains(season, start)) return true;
-    const day = options.calendar?.get(nycDateKey(start));
-    if (schoolDays && day?.schoolsOpen === false) return true;
-    if (options.category === 'StreetCleaning') {
-      if (day?.status === 'suspended') return true;
-      // The city's calendar for the day wins over the holiday dates worked out here
-      if (day?.status === 'inEffect') return false;
-    }
-    return suspendedForHoliday(start, endTime, options.signDays ?? days, onHolidays);
-  };
-
+  const suspended = (start: number) => isSuspended(window, start, options);
   const inForce = activeWindow(days, startTime, endTime, at, suspended, onHolidays);
   if (inForce) return { kind: 'restricted', minutes: Math.ceil((inForce.end - at) / 60_000) };
 
@@ -95,8 +99,29 @@ export function windowStatus(window: Window, at: number, options: StatusOptions 
 }
 
 /**
- * Status across every window of a sign. Restricted by any window means restricted, until the
- * last overlapping window ends; otherwise the soonest upcoming restriction wins.
+ * When the restriction in force at `at` lets up, if a sign has one: the last window to end when they
+ * overlap, through any that follow straight on.
+ */
+function restrictedUntil(windows: Window[], at: number, options: StatusOptions): number | undefined {
+  const endInForce = (instant: number) => {
+    let last: number | undefined;
+    for (const window of windows) {
+      const { days, startTime, endTime, onHolidays } = window;
+      if (!days || startTime == null || endTime == null) continue;
+      const suspended = (start: number) => isSuspended(window, start, options);
+      const end = activeWindow(days, startTime, endTime, instant, suspended, onHolidays)?.end;
+      if (end !== undefined && (last === undefined || end > last)) last = end;
+    }
+    return last;
+  };
+  const end = endInForce(at);
+  return end === undefined ? undefined : endOfRun(end, endInForce);
+}
+
+/**
+ * Status across every window of a sign. Restricted by any window means restricted, until the last
+ * of the windows that overlap or follow straight on ends; otherwise the soonest upcoming
+ * restriction wins.
  */
 export function signStatus(windows: Window[], at: number, options: StatusOptions = {}): RestrictionStatus {
   const signOptions = windows.length > 1 ? { ...options, signDays: windows.flatMap((window) => window.days ?? []) } : options;
@@ -104,8 +129,10 @@ export function signStatus(windows: Window[], at: number, options: StatusOptions
   if (!statuses.length) return { kind: 'unknown' };
   if (statuses.some((s) => s.kind === 'neverAvailable')) return { kind: 'neverAvailable' };
 
-  const restrictedEnds = statuses.flatMap((s) => (s.kind === 'restricted' ? [s.minutes] : []));
-  if (restrictedEnds.length) return { kind: 'restricted', minutes: Math.max(...restrictedEnds) };
+  if (statuses.some((s) => s.kind === 'restricted')) {
+    const until = restrictedUntil(windows, at, signOptions);
+    if (until !== undefined) return { kind: 'restricted', minutes: Math.ceil((until - at) / 60_000) };
+  }
 
   const upcoming = statuses.flatMap((s) => (s.kind === 'safe' ? [s.minutes] : []));
   if (!upcoming.length) return { kind: 'unknown' };
