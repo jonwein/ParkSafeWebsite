@@ -37,10 +37,10 @@ ParkSafe ("we", "our", or "the app") is a parking assistance application that he
 
 To learn which features help and what is slow, ParkSafe sends Google's Firebase services a record of what is used in the app, never where.
 
-- **Parking:** That a car was saved, how (for example, imported from Apple Maps), how many signs the app offered and which in the list you picked, the kind of rule (for example, street cleaning), whether a reminder was set, and how many minutes the car stayed parked.
-- **Features:** That the map filters, pin labels, search, sign details, alternate side calendar, reminders, notifications, Live Activity, auto-detect setup, Invite Friends or Share Car were used, and whether a shared-car link worked.
+- **Parking:** That the app offered to save your car and what you answered, that a car was saved, how (for example, imported from Apple Maps), how many signs the app offered and which in the list you picked, the kind of rule (for example, street cleaning), whether a reminder was set, and how many minutes the car stayed parked.
+- **Features:** That the map filters, pin labels, search, sign details, alternate side calendar, reminders, notifications, Live Activity, auto-detect setup, Invite Friends or Share Car were used, whether a shared-car link worked, and that the app asked for a rating or you opened its App Store review page (never your rating or review).
 - **Settings:** Whether notifications, location access and Live Activities are on, whether you have a ParkSafe widget, and whether auto-detect has run lately.
-- **Purchases and ads:** That the Remove Ads screen, a purchase or an ad was shown, completed or failed, and which pricing option the app showed you.
+- **Purchases and ads:** That the Remove Ads screen, a purchase or an ad was shown, completed, cancelled or failed, whether a purchase started a free trial, and which pricing option the app showed you.
 - **Performance:** How long the app takes to start and to load signs, and the size, speed and result of its network requests.
 - **What comes with it:** A random identifier for your installation of the app (a new one if you reinstall), your device model, iOS and app version, and your approximate region. Google works out the region from your IP address, not from GPS.
 - **Not included:** Your location, your car's location or address, which sign you parked at or opened, what you search for, and what a shared-car link contains.
